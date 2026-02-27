@@ -1,24 +1,266 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RecipeJS - Your Functional Cooking Companion</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RecipeJS - Functional Cooking Companion</title>
+
+<style>
+/* ================= RESET ================= */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ================= BODY ================= */
+body {
+  font-family: Arial, sans-serif;
+  background-color: #f5f5f5;
+  color: #333;
+  line-height: 1.6;
+}
+
+/* ================= HEADER ================= */
+header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  text-align: center;
+  padding: 2rem;
+}
+
+header h1 {
+  font-size: 2.5rem;
+}
+
+/* ================= MAIN ================= */
+main {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 1rem;
+}
+
+/* ================= CONTROLS ================= */
+.controls {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.control-btn {
+  margin: 0.4rem;
+  padding: 8px 14px;
+  border-radius: 20px;
+  border: none;
+  cursor: pointer;
+  background: #e0e0e0;
+  transition: all 0.3s ease;
+}
+
+.control-btn:hover {
+  background: #d0d0d0;
+}
+
+.control-btn.active {
+  background: #667eea;
+  color: white;
+}
+
+/* ================= GRID ================= */
+#recipe-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  justify-content: center;
+}
+
+/* ================= CARD ================= */
+.recipe-card {
+  background: white;
+  width: 300px;
+  padding: 1.5rem;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  transition: 0.3s ease;
+}
+
+.recipe-card:hover {
+  transform: translateY(-5px);
+}
+
+.recipe-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.difficulty {
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: bold;
+}
+
+.easy { background: #d4edda; color: #155724; }
+.medium { background: #fff3cd; color: #856404; }
+.hard { background: #f8d7da; color: #721c24; }
+</style>
 </head>
+
 <body>
 
-  <header>
-    <h1>🍳 RecipeJS</h1>
-    <p>Your Functional Cooking Companion</p>
-  </header>
+<header>
+  <h1>🍳 RecipeJS</h1>
+  <p>Your Functional Cooking Companion</p>
+</header>
 
-  <main>
-    <div id="recipe-container">
-      <!-- Recipe cards will be rendered here by JavaScript -->
+<main>
+
+<section class="controls">
+
+  <h3>Filter Recipes</h3>
+  <button class="control-btn active" data-filter="all">Show All</button>
+  <button class="control-btn" data-filter="easy">Easy</button>
+  <button class="control-btn" data-filter="medium">Medium</button>
+  <button class="control-btn" data-filter="hard">Hard</button>
+  <button class="control-btn" data-filter="quick">Quick (&lt; 30 min)</button>
+
+  <h3>Sort Recipes</h3>
+  <button class="control-btn active" data-sort="none">Default</button>
+  <button class="control-btn" data-sort="name">Name (A-Z)</button>
+  <button class="control-btn" data-sort="time">Time (Fastest First)</button>
+
+</section>
+
+<section id="recipe-container"></section>
+
+</main>
+
+<script>
+// ==========================
+// RECIPE DATA
+// ==========================
+const recipes = [
+  { id: 1, title: "Spaghetti Carbonara", time: 25, difficulty: "easy", description: "Classic Italian pasta with eggs and cheese." },
+  { id: 2, title: "Chicken Curry", time: 60, difficulty: "medium", description: "Spicy and flavorful Indian curry." },
+  { id: 3, title: "Beef Wellington", time: 120, difficulty: "hard", description: "Tender beef wrapped in pastry." },
+  { id: 4, title: "Greek Salad", time: 15, difficulty: "easy", description: "Fresh salad with feta and olives." },
+  { id: 5, title: "Ramen", time: 90, difficulty: "hard", description: "Japanese noodle soup with rich broth." },
+  { id: 6, title: "Pancakes", time: 20, difficulty: "easy", description: "Fluffy breakfast pancakes." },
+  { id: 7, title: "Butter Chicken", time: 70, difficulty: "medium", description: "Creamy tomato-based chicken curry." },
+  { id: 8, title: "Chocolate Soufflé", time: 80, difficulty: "hard", description: "Light and airy chocolate dessert." }
+];
+
+// ==========================
+// STATE
+// ==========================
+let currentFilter = "all";
+let currentSort = "none";
+
+// ==========================
+// DOM
+// ==========================
+const recipeContainer = document.querySelector("#recipe-container");
+const filterButtons = document.querySelectorAll("[data-filter]");
+const sortButtons = document.querySelectorAll("[data-sort]");
+
+// ==========================
+// RENDER
+// ==========================
+const createRecipeCard = (recipe) => `
+  <div class="recipe-card">
+    <h3>${recipe.title}</h3>
+    <div class="recipe-meta">
+      <span>⏱️ ${recipe.time} min</span>
+      <span class="difficulty ${recipe.difficulty}">
+        ${recipe.difficulty}
+      </span>
     </div>
-  </main>
+    <p>${recipe.description}</p>
+  </div>
+`;
 
-  <script src="app.js"></script>
+const renderRecipes = (recipesArray) => {
+  recipeContainer.innerHTML = recipesArray
+    .map(createRecipeCard)
+    .join("");
+};
+
+// ==========================
+// FILTER (PURE)
+// ==========================
+const applyFilter = (recipes, filterType) => {
+  switch (filterType) {
+    case "easy":
+    case "medium":
+    case "hard":
+      return recipes.filter(r => r.difficulty === filterType);
+    case "quick":
+      return recipes.filter(r => r.time < 30);
+    default:
+      return recipes;
+  }
+};
+
+// ==========================
+// SORT (PURE)
+// ==========================
+const applySort = (recipes, sortType) => {
+  switch (sortType) {
+    case "name":
+      return [...recipes].sort((a, b) =>
+        a.title.localeCompare(b.title)
+      );
+    case "time":
+      return [...recipes].sort((a, b) =>
+        a.time - b.time
+      );
+    default:
+      return recipes;
+  }
+};
+
+// ==========================
+// UPDATE DISPLAY
+// ==========================
+const updateDisplay = () => {
+  let result = recipes;
+  result = applyFilter(result, currentFilter);
+  result = applySort(result, currentSort);
+  renderRecipes(result);
+
+  filterButtons.forEach(btn => {
+    btn.classList.toggle("active",
+      btn.dataset.filter === currentFilter);
+  });
+
+  sortButtons.forEach(btn => {
+    btn.classList.toggle("active",
+      btn.dataset.sort === currentSort);
+  });
+};
+
+// ==========================
+// EVENTS
+// ==========================
+filterButtons.forEach(btn =>
+  btn.addEventListener("click", e => {
+    currentFilter = e.target.dataset.filter;
+    updateDisplay();
+  })
+);
+
+sortButtons.forEach(btn =>
+  btn.addEventListener("click", e => {
+    currentSort = e.target.dataset.sort;
+    updateDisplay();
+  })
+);
+
+// ==========================
+// INIT
+// ==========================
+updateDisplay();
+</script>
+
 </body>
 </html>

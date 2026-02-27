@@ -1,5 +1,5 @@
 // ==========================
-// Recipe Data
+// RECIPE DATA
 // ==========================
 
 const recipes = [
@@ -13,19 +13,31 @@ const recipes = [
   { id: 8, title: "Chocolate Soufflé", time: 80, difficulty: "hard", description: "Light and airy chocolate dessert.", category: "dessert" }
 ];
 
+
 // ==========================
-// Select Container
+// STATE
+// ==========================
+
+let currentFilter = "all";
+let currentSort = "none";
+
+
+// ==========================
+// DOM REFERENCES
 // ==========================
 
 const recipeContainer = document.querySelector("#recipe-container");
+const filterButtons = document.querySelectorAll("[data-filter]");
+const sortButtons = document.querySelectorAll("[data-sort]");
+
 
 // ==========================
-// Create Recipe Card
+// CREATE RECIPE CARD
 // ==========================
 
 const createRecipeCard = (recipe) => {
   return `
-    <div class="recipe-card" data-id="${recipe.id}">
+    <div class="recipe-card">
       <h3>${recipe.title}</h3>
       <div class="recipe-meta">
         <span>⏱️ ${recipe.time} min</span>
@@ -38,11 +50,17 @@ const createRecipeCard = (recipe) => {
   `;
 };
 
+
 // ==========================
-// Render Recipes
+// RENDER RECIPES
 // ==========================
 
 const renderRecipes = (recipesArray) => {
+  if (recipesArray.length === 0) {
+    recipeContainer.innerHTML = "<p>No recipes found 😢</p>";
+    return;
+  }
+
   const cardsHTML = recipesArray
     .map(recipe => createRecipeCard(recipe))
     .join("");
@@ -50,8 +68,145 @@ const renderRecipes = (recipesArray) => {
   recipeContainer.innerHTML = cardsHTML;
 };
 
+
 // ==========================
-// Initialize App
+// FILTER FUNCTIONS (PURE)
 // ==========================
 
-renderRecipes(recipes);
+const filterByDifficulty = (recipes, difficulty) => {
+  return recipes.filter(recipe => recipe.difficulty === difficulty);
+};
+
+const filterByTime = (recipes, maxTime) => {
+  return recipes.filter(recipe => recipe.time < maxTime);
+};
+
+const applyFilter = (recipes, filterType) => {
+  switch (filterType) {
+    case "easy":
+    case "medium":
+    case "hard":
+      return filterByDifficulty(recipes, filterType);
+
+    case "quick":
+      return filterByTime(recipes, 30);
+
+    case "all":
+    default:
+      return recipes;
+  }
+};
+
+
+// ==========================
+// SORT FUNCTIONS (PURE)
+// ==========================
+
+const sortByName = (recipes) => {
+  return [...recipes].sort((a, b) =>
+    a.title.localeCompare(b.title)
+  );
+};
+
+const sortByTimeAsc = (recipes) => {
+  return [...recipes].sort((a, b) =>
+    a.time - b.time
+  );
+};
+
+const applySort = (recipes, sortType) => {
+  switch (sortType) {
+    case "name":
+      return sortByName(recipes);
+
+    case "time":
+      return sortByTimeAsc(recipes);
+
+    case "none":
+    default:
+      return recipes;
+  }
+};
+
+
+// ==========================
+// UPDATE ACTIVE BUTTONS
+// ==========================
+
+const updateActiveButtons = () => {
+
+  filterButtons.forEach(btn => {
+    btn.classList.remove("active");
+    if (btn.dataset.filter === currentFilter) {
+      btn.classList.add("active");
+    }
+  });
+
+  sortButtons.forEach(btn => {
+    btn.classList.remove("active");
+    if (btn.dataset.sort === currentSort) {
+      btn.classList.add("active");
+    }
+  });
+
+};
+
+
+// ==========================
+// MAIN DISPLAY FUNCTION
+// ==========================
+
+const updateDisplay = () => {
+
+  let recipesToDisplay = recipes;
+
+  recipesToDisplay = applyFilter(recipesToDisplay, currentFilter);
+  recipesToDisplay = applySort(recipesToDisplay, currentSort);
+
+  renderRecipes(recipesToDisplay);
+  updateActiveButtons();
+
+  console.log(
+    `Displaying ${recipesToDisplay.length} recipes (Filter: ${currentFilter}, Sort: ${currentSort})`
+  );
+};
+
+
+// ==========================
+// EVENT HANDLERS
+// ==========================
+
+const handleFilterClick = (event) => {
+  currentFilter = event.target.dataset.filter;
+  updateDisplay();
+};
+
+const handleSortClick = (event) => {
+  currentSort = event.target.dataset.sort;
+  updateDisplay();
+};
+
+
+// ==========================
+// SETUP EVENT LISTENERS
+// ==========================
+
+const setupEventListeners = () => {
+
+  filterButtons.forEach(button => {
+    button.addEventListener("click", handleFilterClick);
+  });
+
+  sortButtons.forEach(button => {
+    button.addEventListener("click", handleSortClick);
+  });
+
+};
+
+
+// ==========================
+// INITIALIZATION
+// ==========================
+
+setupEventListeners();
+updateDisplay();
